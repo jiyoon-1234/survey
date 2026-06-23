@@ -1,0 +1,360 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: var(--font-sans, sans-serif); color: var(--color-text-primary); background: transparent; padding: 1.5rem; }
+  h1 { font-size: 22px; font-weight: 500; margin-bottom: 4px; }
+  .subtitle { font-size: 14px; color: var(--color-text-secondary); margin-bottom: 2rem; }
+  .progress-bar { height: 4px; background: var(--color-border-tertiary); border-radius: 2px; margin-bottom: 2rem; }
+  .progress-fill { height: 100%; background: #1D9E75; border-radius: 2px; transition: width 0.3s; }
+  .step { display: none; }
+  .step.active { display: block; }
+  .step-label { font-size: 12px; color: var(--color-text-tertiary); margin-bottom: 0.5rem; letter-spacing: 0.05em; text-transform: uppercase; }
+  .step-title { font-size: 18px; font-weight: 500; margin-bottom: 1.5rem; }
+  label { display: block; font-size: 14px; color: var(--color-text-secondary); margin-bottom: 6px; }
+  input[type=text], textarea, select {
+    width: 100%; padding: 10px 12px; font-size: 15px;
+    border: 0.5px solid var(--color-border-secondary);
+    border-radius: var(--border-radius-md, 8px);
+    background: var(--color-background-primary);
+    color: var(--color-text-primary);
+    font-family: inherit;
+    transition: border-color 0.15s;
+    outline: none;
+  }
+  input[type=text]:focus, textarea:focus, select:focus { border-color: #1D9E75; box-shadow: 0 0 0 3px rgba(29,158,117,0.15); }
+  textarea { resize: vertical; min-height: 80px; }
+  .field { margin-bottom: 1.25rem; }
+  .chip-group { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 4px; }
+  .chip { display: inline-flex; align-items: center; gap: 6px; padding: 6px 12px; border-radius: 20px; border: 0.5px solid var(--color-border-secondary); background: var(--color-background-secondary); font-size: 13px; cursor: pointer; user-select: none; transition: all 0.15s; color: var(--color-text-primary); }
+  .chip:hover { border-color: #1D9E75; }
+  .chip.selected { background: #E1F5EE; border-color: #1D9E75; color: #0F6E56; font-weight: 500; }
+  .chip i { font-size: 14px; }
+  .btn-row { display: flex; gap: 10px; margin-top: 2rem; justify-content: flex-end; }
+  button { padding: 9px 20px; border-radius: var(--border-radius-md,8px); border: 0.5px solid var(--color-border-secondary); background: transparent; color: var(--color-text-primary); font-size: 14px; cursor: pointer; font-family: inherit; transition: all 0.15s; }
+  button:hover { background: var(--color-background-secondary); }
+  button.primary { background: #1D9E75; border-color: #1D9E75; color: #fff; font-weight: 500; }
+  button.primary:hover { background: #0F6E56; }
+  button:active { transform: scale(0.98); }
+  .summary-card { background: var(--color-background-primary); border: 0.5px solid var(--color-border-tertiary); border-radius: var(--border-radius-lg,12px); padding: 1.25rem; margin-bottom: 1rem; }
+  .summary-name { font-size: 16px; font-weight: 500; margin-bottom: 8px; display: flex; align-items: center; gap: 8px; }
+  .tag { font-size: 12px; padding: 2px 8px; border-radius: 10px; background: var(--color-background-secondary); color: var(--color-text-secondary); }
+  .tag.allergy { background: #FAECE7; color: #993C1D; }
+  .summary-row { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 4px; }
+  .metric-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-bottom: 1.5rem; }
+  .metric { background: var(--color-background-secondary); border-radius: var(--border-radius-md,8px); padding: 1rem; text-align: center; }
+  .metric-val { font-size: 24px; font-weight: 500; }
+  .metric-lbl { font-size: 12px; color: var(--color-text-secondary); margin-top: 2px; }
+  .section-head { font-size: 13px; font-weight: 500; color: var(--color-text-secondary); margin: 1.5rem 0 0.75rem; border-bottom: 0.5px solid var(--color-border-tertiary); padding-bottom: 6px; }
+  .avatar { width: 32px; height: 32px; border-radius: 50%; background: #E1F5EE; color: #0F6E56; font-size: 13px; font-weight: 500; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+  .empty { font-size: 13px; color: var(--color-text-tertiary); font-style: italic; }
+  .tab-bar { display: flex; gap: 0; border-bottom: 0.5px solid var(--color-border-tertiary); margin-bottom: 1.5rem; }
+  .tab { padding: 8px 16px; font-size: 14px; cursor: pointer; border-bottom: 2px solid transparent; color: var(--color-text-secondary); transition: all 0.15s; }
+  .tab.active { border-bottom-color: #1D9E75; color: #0F6E56; font-weight: 500; }
+  .panel { display: none; }
+  .panel.active { display: block; }
+  #toast { position: fixed; bottom: 1.5rem; right: 1.5rem; background: #1D9E75; color: #fff; padding: 10px 18px; border-radius: var(--border-radius-md,8px); font-size: 14px; opacity: 0; transition: opacity 0.3s; pointer-events: none; z-index: 99; }
+  #toast.show { opacity: 1; }
+</style>
+</head>
+<body>
+
+<div id="toast"></div>
+
+<div id="app">
+  <!-- Main Screen -->
+  <div id="main-screen">
+    <h1>직원 음식 취향 설문조사</h1>
+    <p class="subtitle">케이터링 및 회식 준비를 위한 정보를 수집합니다</p>
+
+    <div id="tab-bar" class="tab-bar">
+      <div class="tab active" onclick="switchTab('survey')">설문 작성</div>
+      <div class="tab" onclick="switchTab('results')">결과 보기</div>
+    </div>
+
+    <!-- Survey Panel -->
+    <div id="panel-survey" class="panel active">
+      <div class="progress-bar"><div class="progress-fill" id="progress" style="width:20%"></div></div>
+
+      <!-- Step 1: 이름 -->
+      <div class="step active" id="step-1">
+        <div class="step-label">1 / 5</div>
+        <div class="step-title">성함을 알려주세요</div>
+        <div class="field">
+          <label>이름</label>
+          <input type="text" id="f-name" placeholder="홍길동" />
+        </div>
+        <div class="btn-row">
+          <button class="primary" onclick="goStep(2)">다음 <i class="ti ti-arrow-right" aria-hidden="true"></i></button>
+        </div>
+      </div>
+
+      <!-- Step 2: 선호 -->
+      <div class="step" id="step-2">
+        <div class="step-label">2 / 5</div>
+        <div class="step-title">선호하는 음식은 무엇인가요?</div>
+        <div class="field">
+          <label>음식 종류 (복수 선택 가능)</label>
+          <div class="chip-group" id="pref-chips">
+            <div class="chip" onclick="toggleChip(this,'pref')">한식</div>
+            <div class="chip" onclick="toggleChip(this,'pref')">일식</div>
+            <div class="chip" onclick="toggleChip(this,'pref')">중식</div>
+            <div class="chip" onclick="toggleChip(this,'pref')">양식</div>
+            <div class="chip" onclick="toggleChip(this,'pref')">채식/비건</div>
+            <div class="chip" onclick="toggleChip(this,'pref')">분식</div>
+            <div class="chip" onclick="toggleChip(this,'pref')">해산물</div>
+            <div class="chip" onclick="toggleChip(this,'pref')">고기류</div>
+            <div class="chip" onclick="toggleChip(this,'pref')">샐러드</div>
+            <div class="chip" onclick="toggleChip(this,'pref')">아무거나 잘 먹음</div>
+          </div>
+        </div>
+        <div class="field">
+          <label>기타 선호 (직접 입력)</label>
+          <input type="text" id="f-pref-etc" placeholder="예: 매운 음식, 국물 요리 등" />
+        </div>
+        <div class="btn-row">
+          <button onclick="goStep(1)"><i class="ti ti-arrow-left" aria-hidden="true"></i> 이전</button>
+          <button class="primary" onclick="goStep(3)">다음 <i class="ti ti-arrow-right" aria-hidden="true"></i></button>
+        </div>
+      </div>
+
+      <!-- Step 3: 비선호 -->
+      <div class="step" id="step-3">
+        <div class="step-label">3 / 5</div>
+        <div class="step-title">비선호하거나 못 먹는 음식이 있나요?</div>
+        <div class="field">
+          <label>비선호 음식 (복수 선택 가능)</label>
+          <div class="chip-group" id="dis-chips">
+            <div class="chip" onclick="toggleChip(this,'dis')">매운 음식</div>
+            <div class="chip" onclick="toggleChip(this,'dis')">날 음식 (회, 육회)</div>
+            <div class="chip" onclick="toggleChip(this,'dis')">해산물</div>
+            <div class="chip" onclick="toggleChip(this,'dis')">내장류</div>
+            <div class="chip" onclick="toggleChip(this,'dis')">고수</div>
+            <div class="chip" onclick="toggleChip(this,'dis')">돼지고기</div>
+            <div class="chip" onclick="toggleChip(this,'dis')">소고기</div>
+            <div class="chip" onclick="toggleChip(this,'dis')">없음</div>
+          </div>
+        </div>
+        <div class="field">
+          <label>기타 비선호 (직접 입력)</label>
+          <input type="text" id="f-dis-etc" placeholder="예: 느끼한 음식 등" />
+        </div>
+        <div class="btn-row">
+          <button onclick="goStep(2)"><i class="ti ti-arrow-left" aria-hidden="true"></i> 이전</button>
+          <button class="primary" onclick="goStep(4)">다음 <i class="ti ti-arrow-right" aria-hidden="true"></i></button>
+        </div>
+      </div>
+
+      <!-- Step 4: 알러지 & 제약 -->
+      <div class="step" id="step-4">
+        <div class="step-label">4 / 5</div>
+        <div class="step-title">알러지 또는 식이 제약이 있나요?</div>
+        <div class="field">
+          <label>알러지 항목 (복수 선택 가능)</label>
+          <div class="chip-group" id="allergy-chips">
+            <div class="chip" onclick="toggleChip(this,'allergy')">갑각류 (새우, 게)</div>
+            <div class="chip" onclick="toggleChip(this,'allergy')">견과류</div>
+            <div class="chip" onclick="toggleChip(this,'allergy')">유제품 (우유, 치즈)</div>
+            <div class="chip" onclick="toggleChip(this,'allergy')">밀/글루텐</div>
+            <div class="chip" onclick="toggleChip(this,'allergy')">달걀</div>
+            <div class="chip" onclick="toggleChip(this,'allergy')">대두(콩)</div>
+            <div class="chip" onclick="toggleChip(this,'allergy')">복숭아</div>
+            <div class="chip" onclick="toggleChip(this,'allergy')">없음</div>
+          </div>
+        </div>
+        <div class="field">
+          <label>종교 / 기타 식이 제약</label>
+          <div class="chip-group" id="restrict-chips">
+            <div class="chip" onclick="toggleChip(this,'restrict')">할랄 (Halal)</div>
+            <div class="chip" onclick="toggleChip(this,'restrict')">코셔 (Kosher)</div>
+            <div class="chip" onclick="toggleChip(this,'restrict')">채식주의 (Vegetarian)</div>
+            <div class="chip" onclick="toggleChip(this,'restrict')">완전채식 (Vegan)</div>
+            <div class="chip" onclick="toggleChip(this,'restrict')">없음</div>
+          </div>
+        </div>
+        <div class="btn-row">
+          <button onclick="goStep(3)"><i class="ti ti-arrow-left" aria-hidden="true"></i> 이전</button>
+          <button class="primary" onclick="goStep(5)">다음 <i class="ti ti-arrow-right" aria-hidden="true"></i></button>
+        </div>
+      </div>
+
+      <!-- Step 5: 비고 -->
+      <div class="step" id="step-5">
+        <div class="step-label">5 / 5</div>
+        <div class="step-title">추가로 알려주실 사항이 있나요?</div>
+        <div class="field">
+          <label>비고 / 특이사항</label>
+          <textarea id="f-note" placeholder="예: 극도로 매운 음식만 아니면 괜찮습니다, 땅콩은 괜찮지만 잣은 안 됩니다 등"></textarea>
+        </div>
+        <div class="btn-row">
+          <button onclick="goStep(4)"><i class="ti ti-arrow-left" aria-hidden="true"></i> 이전</button>
+          <button class="primary" onclick="submitSurvey()"><i class="ti ti-check" aria-hidden="true"></i> 제출하기</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Results Panel -->
+    <div id="panel-results" class="panel">
+      <div id="results-content"></div>
+      <div class="btn-row">
+        <button onclick="exportCSV()"><i class="ti ti-download" aria-hidden="true"></i> CSV 내보내기</button>
+        <button onclick="clearAll()" style="border-color: var(--color-border-danger); color: var(--color-text-danger);">전체 초기화</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+const TOTAL = 5;
+let cur = 1;
+let selected = { pref: [], dis: [], allergy: [], restrict: [] };
+let responses = JSON.parse(localStorage.getItem('food_survey_v1') || '[]');
+
+function switchTab(t) {
+  document.querySelectorAll('.tab').forEach((el,i) => el.classList.toggle('active', (i===0&&t==='survey')||(i===1&&t==='results')));
+  document.getElementById('panel-survey').classList.toggle('active', t==='survey');
+  document.getElementById('panel-results').classList.toggle('active', t==='results');
+  if (t === 'results') renderResults();
+}
+
+function goStep(n) {
+  if (n === 2) {
+    const name = document.getElementById('f-name').value.trim();
+    if (!name) { alert('이름을 입력해 주세요.'); return; }
+  }
+  document.getElementById('step-' + cur).classList.remove('active');
+  cur = n;
+  document.getElementById('step-' + cur).classList.add('active');
+  document.getElementById('progress').style.width = (cur / TOTAL * 100) + '%';
+}
+
+function toggleChip(el, group) {
+  const val = el.textContent.trim();
+  el.classList.toggle('selected');
+  if (el.classList.contains('selected')) {
+    selected[group].push(val);
+  } else {
+    selected[group] = selected[group].filter(v => v !== val);
+  }
+}
+
+function submitSurvey() {
+  const name = document.getElementById('f-name').value.trim();
+  const prefEtc = document.getElementById('f-pref-etc').value.trim();
+  const disEtc = document.getElementById('f-dis-etc').value.trim();
+  const note = document.getElementById('f-note').value.trim();
+
+  const prefs = [...selected.pref, ...(prefEtc ? [prefEtc] : [])];
+  const dislikes = [...selected.dis, ...(disEtc ? [disEtc] : [])];
+  const allergies = [...selected.allergy];
+  const restricts = [...selected.restrict];
+
+  responses.push({ name, prefs, dislikes, allergies, restricts, note, ts: new Date().toLocaleDateString('ko-KR') });
+  save();
+  showToast('설문이 제출되었습니다!');
+  resetForm();
+  switchTab('results');
+}
+
+function save() {
+  localStorage.setItem('food_survey_v1', JSON.stringify(responses));
+}
+
+function resetForm() {
+  cur = 1;
+  selected = { pref: [], dis: [], allergy: [], restrict: [] };
+  document.getElementById('f-name').value = '';
+  document.getElementById('f-pref-etc').value = '';
+  document.getElementById('f-dis-etc').value = '';
+  document.getElementById('f-note').value = '';
+  document.querySelectorAll('.chip').forEach(c => c.classList.remove('selected'));
+  document.querySelectorAll('.step').forEach(s => s.classList.remove('active'));
+  document.getElementById('step-1').classList.add('active');
+  document.getElementById('progress').style.width = '20%';
+}
+
+function renderResults() {
+  const el = document.getElementById('results-content');
+  if (!responses.length) {
+    el.innerHTML = '<p class="empty" style="text-align:center;padding:3rem 0;">아직 제출된 설문이 없습니다.</p>';
+    return;
+  }
+  const allergyCount = responses.filter(r => r.allergies.length && !r.allergies.includes('없음')).length;
+  const restrictCount = responses.filter(r => r.restricts.length && !r.restricts.includes('없음')).length;
+
+  let html = `<div class="metric-grid">
+    <div class="metric"><div class="metric-val">${responses.length}</div><div class="metric-lbl">총 응답자</div></div>
+    <div class="metric"><div class="metric-val" style="color:#993C1D">${allergyCount}</div><div class="metric-lbl">알러지 보유</div></div>
+    <div class="metric"><div class="metric-val" style="color:#534AB7">${restrictCount}</div><div class="metric-lbl">식이 제약</div></div>
+  </div>`;
+
+  html += '<div class="section-head">개별 응답</div>';
+  responses.forEach((r, i) => {
+    const initials = r.name.length >= 2 ? r.name.slice(-2) : r.name;
+    const hasAllergy = r.allergies.length && !r.allergies.includes('없음');
+    html += `<div class="summary-card">
+      <div class="summary-name">
+        <div class="avatar">${initials}</div>
+        ${r.name}
+        ${hasAllergy ? '<span class="tag allergy">⚠ 알러지</span>' : ''}
+        <span style="margin-left:auto;font-size:12px;color:var(--color-text-tertiary);font-weight:400;">${r.ts}</span>
+        <button onclick="deleteResponse(${i})" style="padding:4px 8px;font-size:12px;border-color:var(--color-border-tertiary);color:var(--color-text-tertiary);" title="삭제"><i class="ti ti-trash" aria-hidden="true"></i></button>
+      </div>
+      <table style="width:100%;font-size:13px;border-collapse:collapse;">
+        <tr><td style="color:var(--color-text-secondary);padding:3px 0;width:80px;vertical-align:top;">선호</td><td>${r.prefs.length ? r.prefs.map(v=>`<span class="tag">${v}</span>`).join(' ') : '<span class="empty">미입력</span>'}</td></tr>
+        <tr><td style="color:var(--color-text-secondary);padding:3px 0;vertical-align:top;">비선호</td><td>${r.dislikes.length ? r.dislikes.map(v=>`<span class="tag">${v}</span>`).join(' ') : '<span class="empty">없음</span>'}</td></tr>
+        <tr><td style="color:var(--color-text-secondary);padding:3px 0;vertical-align:top;">알러지</td><td>${r.allergies.length ? r.allergies.map(v=>`<span class="tag allergy">${v}</span>`).join(' ') : '<span class="empty">없음</span>'}</td></tr>
+        ${r.restricts.length ? `<tr><td style="color:var(--color-text-secondary);padding:3px 0;vertical-align:top;">제약</td><td>${r.restricts.map(v=>`<span class="tag">${v}</span>`).join(' ')}</td></tr>` : ''}
+        ${r.note ? `<tr><td style="color:var(--color-text-secondary);padding:3px 0;vertical-align:top;">비고</td><td style="color:var(--color-text-secondary);font-style:italic;">${r.note}</td></tr>` : ''}
+      </table>
+    </div>`;
+  });
+  el.innerHTML = html;
+}
+
+function deleteResponse(i) {
+  if (!confirm(responses[i].name + '님의 응답을 삭제할까요?')) return;
+  responses.splice(i, 1);
+  save();
+  renderResults();
+}
+
+function clearAll() {
+  if (!confirm('모든 응답을 초기화할까요?')) return;
+  responses = [];
+  save();
+  renderResults();
+}
+
+function exportCSV() {
+  if (!responses.length) { alert('내보낼 데이터가 없습니다.'); return; }
+  const header = ['이름','선호','비선호','알러지','식이제약','비고','제출일'];
+  const rows = responses.map(r => [
+    r.name,
+    r.prefs.join('/'),
+    r.dislikes.join('/'),
+    r.allergies.join('/'),
+    r.restricts.join('/'),
+    r.note,
+    r.ts
+  ]);
+  const csv = [header, ...rows].map(r => r.map(v => `"${(v||'').replace(/"/g,'""')}"`).join(',')).join('\n');
+  const blob = new Blob(['\uFEFF'+csv], {type:'text/csv;charset=utf-8;'});
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = '직원_음식취향_설문결과.csv';
+  a.click();
+  showToast('CSV 파일이 다운로드됩니다.');
+}
+
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 2500);
+}
+</script>
+</body>
+</html>
